@@ -116,6 +116,10 @@ create or replace function public.current_user_organization_id()
 returns uuid language sql stable security definer set search_path = public
 as $$ select organization_id from public.profiles where id = auth.uid() limit 1 $$;
 
+create or replace function public.current_user_role()
+returns text language sql stable security definer set search_path = public
+as $ select role from public.profiles where id = auth.uid() limit 1 $;
+
 alter table public.organizations enable row level security;
 alter table public.branches enable row level security;
 alter table public.departments enable row level security;
@@ -133,49 +137,25 @@ for select using (organization_id = public.current_user_organization_id());
 create policy "members read departments" on public.departments
 for select using (organization_id = public.current_user_organization_id());
 create policy "members read profiles in organization" on public.profiles
-for select using (organization_id = public.current_user_organization_id() and (id = auth.uid() or exists (
-  select 1 from public.profiles me where me.id = auth.uid() and me.role in ('owner','director','hr')
-)));
+for select using (organization_id = public.current_user_organization_id());
 create policy "members read sales orders" on public.sales_orders
 for select using (organization_id = public.current_user_organization_id());
 create policy "authorized roles manage sales orders" on public.sales_orders
-for all using (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','director','department_head','manager')
-)) with check (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','director','department_head','manager')
-));
+for all using (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','director','department_head','manager')) with check (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','director','department_head','manager'));
 create policy "finance roles read finance transactions" on public.finance_transactions
-for select using (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','director','finance')
-));
+for select using (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','director','finance'));
 create policy "finance roles manage finance transactions" on public.finance_transactions
-for all using (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','finance')
-)) with check (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','finance')
-));
+for all using (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','finance')) with check (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','finance'));
 create policy "members read production records" on public.production_records
 for select using (organization_id = public.current_user_organization_id());
 create policy "operations roles manage production records" on public.production_records
-for all using (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','director','department_head','manager')
-)) with check (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','director','department_head','manager')
-));
+for all using (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','director','department_head','manager')) with check (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','director','department_head','manager'));
 create policy "hr roles read employees" on public.employees
-for select using (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','director','hr')
-));
+for select using (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','director','hr'));
 create policy "hr roles manage employees" on public.employees
-for all using (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','hr')
-)) with check (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','hr')
-));
+for all using (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','hr')) with check (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','hr'));
 create policy "members read audit logs" on public.audit_logs
-for select using (organization_id = public.current_user_organization_id() and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','director')
-));
+for select using (organization_id = public.current_user_organization_id() and public.current_user_role() in ('owner','director'));
 
 grant usage on schema public to authenticated;
 grant select on public.organizations, public.branches, public.departments, public.profiles, public.sales_orders, public.finance_transactions, public.production_records, public.employees, public.audit_logs to authenticated;
