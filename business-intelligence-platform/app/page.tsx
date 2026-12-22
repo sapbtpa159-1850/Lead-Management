@@ -1,5 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { getSupabase } from "@/lib/supabase";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, BarChart, Bar } from "recharts";
 import { Activity, BarChart3, Bell, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, Factory, Gauge, LayoutDashboard, LifeBuoy, Package, Settings, ShieldCheck, ShoppingCart, TrendingUp, Users, Wallet, Wrench } from "lucide-react";
 
@@ -13,6 +15,22 @@ const departments = [{name:"Sales",value:86,status:"On track"},{name:"Production
 const orders = [{id:"SO-2481",customer:"Apex Components",product:"Precision Housing",amount:"₹8.4L",status:"In production"},{id:"SO-2478",customer:"Vertex Mobility",product:"Drive Assembly",amount:"₹6.2L",status:"Awaiting material"},{id:"SO-2472",customer:"Northstar Equipments",product:"Mounting Bracket",amount:"₹4.8L",status:"Ready to dispatch"},{id:"SO-2469",customer:"Orion Industrial",product:"Valve Body",amount:"₹3.6L",status:"In production"}];
 const formatINR=(n:number)=>"₹"+n.toFixed(1)+"L";
 export default function Home(){
+ const router = useRouter();
+ const [authReady,setAuthReady]=useState(false);
+ useEffect(()=>{
+  const supabase=getSupabase();
+  if(!supabase){setAuthReady(true);return;}
+  let alive=true;
+  supabase.auth.getSession().then(({data})=>{
+   if(!alive)return;
+   if(!data.session){router.replace("/login");return;}
+   setAuthReady(true);
+  });
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+   if(!session)router.replace("/login");
+  });
+  return ()=>{alive=false;subscription.unsubscribe();};
+ },[router]);
  const [active,setActive]=useState("CEO Command Centre"); const [period,setPeriod]=useState("This month");
  const [alerts,setAlerts]=useState(true);
  const kpis=useMemo(()=>[{label:"Total Revenue",value:"₹26.4L",change:"+12.8% vs last month",icon:Wallet,up:true},{label:"Gross Profit",value:"₹8.7L",change:"+8.4% vs last month",icon:TrendingUp,up:true},{label:"Net Profit",value:"₹5.2L",change:"+6.2% vs last month",icon:CircleDollarSign,up:true},{label:"Operating Expenses",value:"₹3.5L",change:"+2.1% vs last month",icon:BriefcaseBusiness,up:false},{label:"Cash Balance",value:"₹18.6L",change:"Updated in demo dataset",icon:Building2,up:true},{label:"Sales Achievement",value:"88.0%",change:"₹26.4L of ₹30L target",icon:ShoppingCart,up:true},{label:"Production Achievement",value:"91.2%",change:"4,560 of 5,000 units",icon:Factory,up:true},{label:"Business Health Score",value:"82/100",change:"Based on 5 sample indicators",icon:ShieldCheck,up:true}],[]);
